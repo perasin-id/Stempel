@@ -29,7 +29,7 @@ button:disabled{opacity:.5}.big{font-size:2rem;font-weight:700;color:var(--p);te
 <button class="g" id="lama">Sudah punya kode tagihan?</button>
 </main><script>
 // Ganti dengan URL Web App "Stempel Digital Pusat" (berakhiran /exec)
-var API='GANTI_DENGAN_URL_EXEC_PUSAT',INV='',busy=false,PK=[];
+var API='https://script.google.com/macros/s/AKfycby6CmhPkBPm3egg86EVlQsmfUaTqmvTB2E6r49K4jCP9iOwJeB3hpN3Qa-GyaLzXj2ReQ/exec',INV='',busy=false,PK=[];
 var $=function(i){return document.getElementById(i)},rp=function(n){return 'Rp'+Number(n).toLocaleString('id-ID')};
 function info(m,e){var t=$('toast');t.textContent=m;t.className=e?'e':'';t.hidden=false;clearTimeout(info.x);info.x=setTimeout(function(){t.hidden=true},3500)}
 function api(q){if(API.indexOf('GANTI')===0){info('URL Apps Script belum diisi di daftar.html',1);return Promise.resolve({ok:false})}
