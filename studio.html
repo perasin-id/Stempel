@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex"><title>Studio Kartu - Stempel Digital Indonesia</title>
+<style>
+:root{--ink:#3a1a0b;--mute:#8a6a55;--bg:#fffaf3;--line:#ffd9a8;--org:#f7931e;--red:#e8160c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+main{max-width:520px;margin:0 auto}h1{font-size:1.3rem;margin:4px 0 12px}h3{font-size:1rem;margin:18px 0 8px}
+label{font-size:.85rem;color:var(--mute);display:block}input[type=text],input[type=range]{width:100%;font:inherit;padding:11px 13px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);margin:4px 0 10px}input[type=range]{padding:0}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:11px 14px;background:var(--red);color:#fff;cursor:pointer}button.g{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.card{border-radius:20px;padding:16px;box-shadow:0 6px 18px rgba(0,0,0,.12)}.hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}.hd img{width:44px;height:44px;border-radius:12px;object-fit:cover;background:#fff}.hd b{font-size:1.1rem;line-height:1.2}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.st{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:700}
+.ft{margin-top:12px;font-size:.85rem;opacity:.9}
+.tp{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.tp button{padding:0;height:46px;border-radius:12px;border:3px solid transparent;position:relative}.tp button.on{border-color:var(--ink)}
+.ik{display:flex;flex-wrap:wrap;gap:6px}.ik button{background:#fff;border:2px solid var(--line);font-size:1.3rem;padding:6px 10px}.ik button.on{border-color:var(--ink)}
+.row{display:flex;gap:8px}.row>*{flex:1}small{color:var(--mute)}#nm{font-size:.8rem;color:var(--mute);margin:-4px 0 8px}
+</style></head><body><main>
+<h1>Studio Kartu Stempel</h1>
+<div class="card" id="kartu"></div>
+<h3>Tema (15 pilihan)</h3><div class="tp" id="tp"></div><div id="nm"></div>
+<h3>Isi kartu</h3>
+<label for="nama">Nama usaha</label><input type="text" id="nama" maxlength="30">
+<label for="hadiah">Hadiah</label><input type="text" id="hadiah" maxlength="40">
+<label>Jumlah stempel untuk hadiah: <b id="vt"></b></label><input type="range" id="target" min="5" max="15" step="1">
+<label>Contoh stempel terisi: <b id="vi"></b></label><input type="range" id="terisi" min="0" max="15" step="1">
+<h3>Ikon stempel</h3><div class="ik" id="ik"></div>
+<h3>Logo usaha</h3>
+<div class="row"><input type="file" id="lg" accept="image/*"><button class="g" id="hl">Hapus logo</button></div>
+<small>Logo dikecilkan otomatis agar ringan. Pakai gambar persegi atau bulat supaya rapi.</small>
+<h3>Simpan pengaturan</h3>
+<div class="row"><button id="salin">Salin pengaturan</button><button class="g" id="unduh">Unduh file</button></div>
+<small id="info"></small>
+</main>
+<script>
+var TEMA=[['Jeruk Segar','#fff3d6','#ffd18a','#5a2a05','#f7931e'],['Kopi Susu','#f5e6d3','#d9b99b','#3b2417','#8a5a3b'],['Matcha','#eef6e0','#c5e0a5','#1f3d17','#4f9a3a'],['Boba Pink','#ffe8f0','#ffb8d1','#5a1236','#e84a8a'],['Laut Biru','#e3f3ff','#9fd3ff','#0b2c4d','#1f7ae0'],
+['Sunset','#ffe3d1','#ff9f80','#4a1410','#e8452c'],['Hitam Emas','#2b2b2b','#111111','#f5d78a','#e0b341'],['Mint Pastel','#e6fbf3','#b6efd9','#10403a','#1fb58f'],['Bakery Merah','#fff0ec','#ffc9bd','#5b130b','#d6301c'],['Ungu Berry','#f1e8ff','#cdb2ff','#2f1260','#7a3de0'],
+['Hutan','#e5efe6','#9fc3a4','#10301a','#2a7a43'],['Retro Kuning','#fff8c9','#ffe45c','#3d3300','#e0a800'],['Lavender','#f3eefc','#d9cdf5','#2c2250','#8f72d6'],['Monokrom','#f4f4f4','#d6d6d6','#161616','#161616'],['Senja Teal','#e3f7f7','#8fdad8','#06383a','#0f9ea0']];
+var IKON=['🍊','☕','🧋','🍔','🍕','🍰','🍜','🍩','🍦','🥐','🍗','🍹','✂️','💈','🐾','🚗','🌸','⭐'];
+var S={nama:'Es Jeruk Segar',hadiah:'1 es jeruk gratis',target:10,terisi:4,ikon:'🍊',tema:0,logo:''};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function gambar(){
+ var t=TEMA[S.tema],n=S.target,k=Math.min(S.terisi,n),h='';
+ for(var i=1;i<=n;i++)h+=i<=k?'<div class="st" style="background:'+t[4]+';color:#fff">'+S.ikon+'</div>':'<div class="st" style="border:2px dashed '+t[4]+';color:'+t[4]+';opacity:.8">'+i+'</div>';
+ var c=$('kartu');c.style.background='linear-gradient(135deg,'+t[1]+','+t[2]+')';c.style.color=t[3];
+ c.innerHTML='<div class="hd">'+(S.logo?'<img alt="" src="'+S.logo+'">':'<div class="st" style="width:44px;background:'+t[4]+';color:#fff">'+S.ikon+'</div>')+'<b>'+esc(S.nama||'Nama usaha')+'</b></div><div class="grid">'+h+'</div><div class="ft">Kumpulkan '+n+' stempel, dapat '+esc(S.hadiah||'hadiah')+'. Sudah terkumpul '+k+'.</div>';
+ $('nm').textContent='Tema: '+t[0];$('vt').textContent=n;$('vi').textContent=k;
+ [].forEach.call($('tp').children,function(b,i){b.className=i===S.tema?'on':''});[].forEach.call($('ik').children,function(b){b.className=b.textContent===S.ikon?'on':''});
+}
+$('tp').innerHTML=TEMA.map(function(t,i){return '<button aria-label="'+t[0]+'" data-i="'+i+'" style="background:linear-gradient(135deg,'+t[1]+','+t[4]+')"></button>'}).join('');
+$('ik').innerHTML=IKON.map(function(x){return '<button>'+x+'</button>'}).join('');
+$('tp').onclick=function(e){var i=e.target.getAttribute('data-i');if(i!==null){S.tema=+i;gambar()}};
+$('ik').onclick=function(e){if(e.target.tagName==='BUTTON'){S.ikon=e.target.textContent;gambar()}};
+['nama','hadiah'].forEach(function(f){$(f).value=S[f];$(f).oninput=function(){S[f]=this.value;gambar()}});
+['target','terisi'].forEach(function(f){$(f).value=S[f];$(f).oninput=function(){S[f]=+this.value;gambar()}});
+$('lg').onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,128,128);S.logo=c.toDataURL('image/jpeg',.82);gambar()};im.src=r.result};r.readAsDataURL(f)};
+$('hl').onclick=function(){S.logo='';$('lg').value='';gambar()};
+function paket(){return JSON.stringify(S)}
+$('salin').onclick=function(){var t=paket();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){$('info').textContent='Tersalin.'},function(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');$('info').textContent='Tersalin.'}catch(e){$('info').textContent='Gagal menyalin, pakai Unduh file.'}a.remove()})};
+$('unduh').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([paket()],{type:'application/json'}));a.download='kartu-stempel.json';a.click()};
+gambar();
+</script></body></html>

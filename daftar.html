@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Daftar - Stempel Digital Indonesia</title>
+<style>
+:root{--p:#2748d8;--ink:#141b3a;--mute:#5d6690;--bg:#f5f7ff;--line:#d8def8;--ok:#1f7a3a;--red:#d8271c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 28px)}
+main{max-width:480px;margin:0 auto}h1{font-size:1.35rem;margin:6px 0}h2{font-size:1.05rem;margin:0 0 10px}.m{color:var(--mute);font-size:.88rem}
+.c{background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+label{font-size:.85rem;color:var(--mute);display:block}input,select{width:100%;font:inherit;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);margin:4px 0 12px}
+button,.btn{display:block;width:100%;text-align:center;text-decoration:none;font:inherit;font-weight:600;border:0;border-radius:12px;padding:13px;background:var(--p);color:#fff;cursor:pointer;margin:6px 0}button.g{background:#fff;color:var(--ink);border:2px solid var(--line)}
+button:disabled{opacity:.5}.big{font-size:2rem;font-weight:700;color:var(--p);text-align:center;margin:6px 0}.tot{font-weight:600}
+#qr{display:block;max-width:260px;width:100%;margin:10px auto;border-radius:12px}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;z-index:9;max-width:92%;text-align:center}#toast.e{background:var(--red)}[hidden]{display:none!important}
+</style></head><body><div id="toast" hidden role="status"></div><main>
+<h1>Stempel Digital Indonesia</h1><p class="m">Kartu stempel digital untuk usaha Anda. Daftar, bayar lewat QRIS, kartu siap dipakai.</p>
+<section id="f" class="c"><h2>Daftar usaha</h2>
+<label for="nm">Nama usaha</label><input id="nm" maxlength="40">
+<label for="wa">Nomor WhatsApp</label><input id="wa" type="tel" inputmode="numeric">
+<label for="pk">Paket</label><select id="pk"></select>
+<label for="bl">Lama langganan</label><select id="bl"><option value="1">1 bulan</option><option value="3">3 bulan</option><option value="6">6 bulan</option><option value="12">12 bulan</option></select>
+<p class="tot" id="tot"></p><button id="go">Daftar dan lanjut bayar</button></section>
+<section id="b" class="c" hidden><h2>Pembayaran</h2><p class="m">Kode tagihan: <b id="iv"></b></p>
+<p>Transfer <b>tepat</b> sebesar:</p><div class="big" id="jm"></div>
+<p class="m">Tiga digit terakhir adalah kode unik agar pembayaran Anda dikenali. Jangan dibulatkan.</p>
+<img id="qr" src="qris.png" alt="QRIS pembayaran" onerror="this.replaceWith(document.createTextNode('Gambar QRIS belum dipasang.'))">
+<p class="m">Scan QRIS, ketik nominal persis seperti di atas, lalu unggah tangkapan layar bukti bayar.</p>
+<input id="fl" type="file" accept="image/*"><button id="kr">Kirim bukti bayar</button><button class="g" id="ck">Cek status</button><p class="m" id="st"></p></section>
+<section id="ok" class="c" hidden><h2>Langganan aktif</h2><p id="sd"></p><a class="btn" href="studio.html">Atur kartu stempel Anda</a></section>
+<button class="g" id="lama">Sudah punya kode tagihan?</button>
+</main><script>
+// Ganti dengan URL Web App "Stempel Digital Pusat" (berakhiran /exec)
+var API='GANTI_DENGAN_URL_EXEC_PUSAT',INV='',busy=false,PK=[];
+var $=function(i){return document.getElementById(i)},rp=function(n){return 'Rp'+Number(n).toLocaleString('id-ID')};
+function info(m,e){var t=$('toast');t.textContent=m;t.className=e?'e':'';t.hidden=false;clearTimeout(info.x);info.x=setTimeout(function(){t.hidden=true},3500)}
+function api(q){if(API.indexOf('GANTI')===0){info('URL Apps Script belum diisi di daftar.html',1);return Promise.resolve({ok:false})}
+ if(busy)return Promise.resolve({ok:false});busy=true;document.body.style.opacity='.85';
+ return fetch(API,{method:'POST',body:JSON.stringify(q)}).then(function(r){return r.json()}).catch(function(){info('Tidak bisa terhubung. Coba lagi.',1);return{ok:false}}).then(function(r){busy=false;document.body.style.opacity='';return r})}
+function simpan(v){try{localStorage.setItem('sdi_inv',v)}catch(e){}}
+function hitung(){var p=PK.filter(function(x){return x.id===$('pk').value})[0];$('tot').textContent=p?'Perkiraan: '+rp(p.harga_bulan*$('bl').value)+' (ditambah kode unik 3 digit)':''}
+api({aksi:'p_paket'}).then(function(r){if(!r.ok)return;PK=r.paket;PK.forEach(function(p){var o=document.createElement('option');o.value=p.id;o.textContent=p.nama+' - '+rp(p.harga_bulan)+'/bulan, maks '+p.maks_outlet+' outlet';$('pk').appendChild(o)});hitung()});
+$('pk').onchange=$('bl').onchange=hitung;
+$('go').onclick=function(){var nm=$('nm').value.trim(),wa=$('wa').value.replace(/\D/g,'');if(nm.length<2||wa.length<10){info('Isi nama usaha dan nomor WhatsApp dengan benar.',1);return}
+ api({aksi:'p_daftar',nama:nm,wa:wa,paket:$('pk').value,bulan:+$('bl').value}).then(function(r){if(!r.ok){if(r.pesan)info(r.pesan,1);return}INV=r.invoice;simpan(INV);lihat()})};
+function lihat(){api({aksi:'p_invoice',invoice:INV}).then(function(r){if(!r.ok){info('Kode tagihan tidak ditemukan.',1);INV='';simpan('');return}
+ $('f').hidden=true;$('lama').hidden=true;
+ if(r.status==='lunas'){$('b').hidden=true;$('ok').hidden=false;$('sd').textContent='Pembayaran diterima. Usaha Anda sudah aktif.';return}
+ $('b').hidden=false;$('iv').textContent=INV;$('jm').textContent=rp(r.jumlah);$('st').textContent=r.bukti?'Bukti sudah terkirim. Menunggu konfirmasi, biasanya kurang dari 1 hari.':'Menunggu pembayaran.'})}
+$('ck').onclick=lihat;
+$('lama').onclick=function(){var k=prompt('Masukkan kode tagihan (diawali INV):');if(k){INV=k.trim().toUpperCase();simpan(INV);lihat()}};
+$('kr').onclick=function(){var f=$('fl').files[0];if(!f){info('Pilih tangkapan layar bukti bayar dulu.',1);return}
+ var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){var w=Math.min(1000,im.width),c=document.createElement('canvas');c.width=w;c.height=Math.round(im.height*w/im.width);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  api({aksi:'p_bukti',invoice:INV,data:c.toDataURL('image/jpeg',.7)}).then(function(r){info(r.pesan||'Gagal mengirim',!r.ok);if(r.ok)lihat()})};im.src=rd.result};rd.readAsDataURL(f)};
+try{INV=localStorage.getItem('sdi_inv')||''}catch(e){}if(INV)lihat();
+</script></body></html>
