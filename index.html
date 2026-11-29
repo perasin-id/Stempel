@@ -120,7 +120,10 @@ html,body{overflow-x:hidden}
 a.wa{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-radius:18px;background:#25a244;color:#fff;font-weight:600;font-size:1.05rem;text-decoration:none;box-shadow:0 5px 0 #1a7a32}
 a.wa:active{transform:translateY(4px);box-shadow:0 1px 0 #1a7a32}
 a.wa svg{width:26px;height:26px;flex:none}
-#pin{-webkit-text-security:disc;text-security:disc}
+#pin,#ksPin{-webkit-text-security:disc;text-security:disc}
+.ksJml{display:flex;gap:10px;align-items:center}
+.ksJml button{width:64px;margin:0;font-size:1.6rem;padding:10px}
+.ksJml input{text-align:center}
 .hint{margin:12px 0 0;color:var(--mute);font-size:.9rem;text-align:center}
 .hint.kejut{color:#b3410a;font-weight:600;background:var(--empty);border:2px dashed var(--org);border-radius:14px;padding:10px 12px}
 .aturan{margin:0 0 14px;padding:10px 14px;border:2px dashed var(--org);border-radius:16px;background:var(--empty);font-size:.92rem;line-height:1.45}
@@ -219,6 +222,25 @@ button.link{background:none;box-shadow:none;color:var(--mute);font-weight:400;fo
     <button id="tukar" class="gift" hidden>Tukar es jeruk gratis (kasir isi PIN)</button>
     <button id="ganti" class="link">Ganti nomor HP</button>
   </section>
+  <section id="kasir" hidden>
+    <h2 style="margin:18px 0 4px">Mode Kasir</h2>
+    <p class="hint" style="margin:0">Tambah stempel ke kartu pelanggan memakai kunci master.</p>
+    <label for="ksNomor">Nomor HP pelanggan</label>
+    <input id="ksNomor" type="tel" inputmode="numeric" autocomplete="off" placeholder="08xxxxxxxxxx">
+    <label for="ksNama">Nama pelanggan (wajib kalau pelanggan baru)</label>
+    <input id="ksNama" type="text" maxlength="30" autocomplete="off" placeholder="Nama panggilan">
+    <label for="ksJml">Jumlah stempel yang ditambahkan</label>
+    <div class="ksJml"><button type="button" id="ksKurang">-</button><input id="ksJml" type="tel" inputmode="numeric" maxlength="2" value="1" autocomplete="off"><button type="button" id="ksNaik">+</button></div>
+    <label for="ksPin">Kunci master (6 angka)</label>
+    <input id="ksPin" type="tel" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 angka">
+    <button id="ksTambah" type="button">Tambah stempel</button>
+    <label for="ksPilih">Bonus kejutan</label>
+    <select id="ksPilih"><option>Yakult</option><option>Susu</option><option>Madu</option></select>
+    <button id="ksBonus" type="button" class="gift">Klaim bonus kejutan</button>
+    <button id="ksTukar" type="button" class="gift">Tukar es jeruk gratis</button>
+    <button id="ksCek" type="button" class="link">Cek kartu saja</button>
+    <p class="hint kejut" id="ksHasil" hidden></p>
+  </section>
   <section class="saran" aria-label="Saran dan kendala">
     <h3>Ada kendala atau saran?</h3>
     <p>Stempel belum masuk, PIN bermasalah, atau punya ide biar Perasin makin seru? Ceritakan ke kami ya, setiap masukanmu bikin Perasin makin segar!</p>
@@ -287,7 +309,7 @@ var GELAS = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 10h22l-3 24
 function bersihPin() { $('pin').value = ''; $('jmlMaster').value = '1'; atur(); }
 function atur() {
   var mm = $('pin').value.length === 6, ada = bonusDi > 0 && pilihanBonus.length > 0, siap = ada && jml === bonusDi && !bonus, penuh = jml >= target;
-  var buka = siap || (mm && ada), lama = $('bonusBox').hidden;
+  var buka = siap || (mm && ada && !bonus && jml >= bonusDi), lama = $('bonusBox').hidden;
   $('bonusBox').hidden = !buka; $('klaim').hidden = !buka;
   if (buka && lama) isiOpsi();
   $('tukar').hidden = !penuh; $('ambil').hidden = penuh || (siap && !mm);
@@ -621,6 +643,31 @@ segarSuara();
 document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (b && b.id !== 'sw' && !b.classList.contains('opsi')) bunyi('klik'); });
 
 $('pin').oninput = atur; linkWA();
+function ksJalan(aksi, ekstra) {
+  var n = rapi($('ksNomor').value), pin = $('ksPin').value;
+  if (n.length < 9 || n.length > 14) { bicara('Nomor HP pelanggan belum lengkap.', 'err'); return; }
+  if (aksi !== 'status' && pin.length !== 6) { bicara('Isi kunci master (6 angka) dulu.', 'err'); return; }
+  var q = { aksi: aksi, nomor: n, nama: bersih($('ksNama').value), pin: pin };
+  for (var k in ekstra) q[k] = ekstra[k];
+  bicara('Sebentar ya...');
+  kirim(q).then(function (r) {
+    if (r.ok) { bicara(r.pesan || 'Kartu ditemukan.', 'ok'); if (aksi !== 'status') { $('ksPin').value = ''; $('ksJml').value = '1'; bunyi('cap2'); } }
+    else bicara(r.pesan, 'err');
+    if (r.stempel !== undefined) { $('ksHasil').hidden = false; $('ksHasil').textContent = (r.nama ? r.nama + ': ' : '') + r.stempel + ' dari ' + (r.target || 10) + ' stempel' + (r.bonus ? ', bonus ' + r.bonus : ''); }
+    if (r.pilihanBonus && r.pilihanBonus.length) { var o = ''; for (var i = 0; i < r.pilihanBonus.length; i++) o += '<option>' + r.pilihanBonus[i] + '</option>'; $('ksPilih').innerHTML = o; }
+  }).catch(function () { bicara('Tidak bisa terhubung. Coba lagi.', 'err'); });
+}
+$('ksTambah').onclick = function () { ksJalan('stempel', { jumlah: parseInt($('ksJml').value, 10) || 1 }); };
+$('ksBonus').onclick = function () { ksJalan('bonus', { pilihan: $('ksPilih').value }); };
+$('ksTukar').onclick = function () { ksJalan('tukar', {}); };
+$('ksCek').onclick = function () { ksJalan('status', {}); };
+$('ksKurang').onclick = function () { $('ksJml').value = Math.max(1, (parseInt($('ksJml').value, 10) || 1) - 1); };
+$('ksNaik').onclick = function () { $('ksJml').value = Math.min(10, (parseInt($('ksJml').value, 10) || 1) + 1); };
+if (/[?&]kasir=1/.test(location.search)) {
+  simpan = simpanNama = function () {}; muat = muatNama = function () { return ''; };
+  $('daftar').hidden = true; $('kartu').hidden = true; $('aksi').hidden = true; document.querySelector('.saran').hidden = true; $('kasir').hidden = false;
+  bicara('Mode kasir. Isi nomor HP pelanggan dan kunci master ya.');
+}
 var DM = /[?&]demo=(\d+)/.exec(location.search);
 if (DM) {
   var dS = Math.min(+DM[1], 10), dB = '';
@@ -636,7 +683,7 @@ if (DM) {
       else if (dS === 6 && !dB && String(q.pin).length !== 6) { j.ok = false; j.pesan = 'Pilih bonus kejutanmu dulu ya.'; }
       else { var add = String(q.pin).length === 6 ? Math.max(1, +q.jumlah || 1) : 1; add = Math.min(add, 10 - dS); dS += add; j.pesan = '+' + add + ' stempel di Perasin 1.' + (dS === 6 ? ' Bonus kejutan terbuka!' : ''); j.sudahHariIni = String(q.pin).length !== 6; }
     } else if (q.aksi === 'bonus') {
-      if (String(q.pin).length !== 6 && (dS !== 6 || dB)) { j.ok = false; j.pesan = 'Bonus hanya di stempel ke-6.'; }
+      if (dB || (String(q.pin).length === 6 ? dS < 6 : dS !== 6)) { j.ok = false; j.pesan = dB ? 'Bonus sudah diklaim.' : 'Bonus belum bisa diklaim.'; }
       else { dB = q.pilihan; j.pesan = 'Bonus ' + dB + ' diklaim. Selamat menikmati!'; }
     } else if (q.aksi === 'tukar') {
       if (dS < 10) { j.ok = false; j.pesan = 'Stempel belum cukup.'; }
