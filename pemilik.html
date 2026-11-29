@@ -17,7 +17,7 @@ button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 13p
 <section id="ap" hidden><div id="isi"></div><button class="g w" id="kl" style="margin-top:18px">Keluar</button></section>
 </main><script>
 // Ganti dengan URL Web App "Stempel Digital Pusat" (berakhiran /exec)
-var API='GANTI_DENGAN_URL_EXEC_PUSAT',K=sessionStorage.getItem('kp')||'',D=null,busy=false;
+var API='https://script.google.com/macros/s/AKfycby6CmhPkBPm3egg86EVlQsmfUaTqmvTB2E6r49K4jCP9iOwJeB3hpN3Qa-GyaLzXj2ReQ/exec',K=sessionStorage.getItem('kp')||'',D=null,busy=false;
 var $=function(i){return document.getElementById(i)},rp=function(n){return 'Rp'+Number(n).toLocaleString('id-ID')};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function tgl(v){return v?new Date(v).toLocaleDateString('id-ID'):'-'}
