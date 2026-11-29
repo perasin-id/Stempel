@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>Perasin Admin</title>
+<style>
+:root{--org:#f7931e;--red:#e8160c;--yel:#ffc20e;--ink:#3a1a0b;--mute:#8a6a55;--bg:#fffaf3;--line:#ffd9a8;--ok:#1f7a3a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fredoka",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+header{background:var(--org);padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px;display:flex;align-items:center;justify-content:space-between;color:#fff;font-weight:600}
+header small{font-weight:400;opacity:.9;display:block;font-size:.75rem}
+main{max-width:720px;margin:0 auto;padding:14px 16px 90px}
+h3{margin:18px 0 8px;font-size:1.05rem}
+input,select{width:100%;font:inherit;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);margin:4px 0 10px}
+label{font-size:.85rem;color:var(--mute)}
+button{font:inherit;font-weight:600;border:0;border-radius:14px;padding:12px 16px;background:var(--red);color:#fff;cursor:pointer;box-shadow:0 4px 0 #a80e07}
+button.k{background:var(--yel);color:var(--ink);box-shadow:0 4px 0 #c99500}button.g{background:#fff;color:var(--ink);box-shadow:none;border:2px solid var(--line)}
+button.w{width:100%;margin:4px 0}button:active{transform:translateY(3px)}
+.card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:14px;margin:10px 0}
+.pin{background:linear-gradient(135deg,var(--org),var(--red));color:#fff;border-radius:20px;padding:16px;text-align:center}.pin b{display:block;font-size:2.6rem;letter-spacing:.3em;margin:4px 0}.pin small{opacity:.9}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin-top:12px}.kpi div{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px;font-size:.8rem;color:var(--mute)}.kpi b{display:block;font-size:1.6rem;color:var(--ink)}
+.bars{display:flex;gap:4px;align-items:flex-end;height:130px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 8px 4px}
+.bar{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:.62rem;color:var(--mute)}.bar i{display:block;width:100%;background:linear-gradient(var(--yel),var(--org));border-radius:6px 6px 0 0;min-height:2px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;background:#fff;border:2px solid var(--line);border-radius:16px;margin:8px 0;cursor:pointer}
+.row small{color:var(--mute);display:block}.chip{background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;white-space:nowrap}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:2px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom,0px) + 6px);z-index:5}
+.tabs button{flex:1;background:none;color:var(--mute);box-shadow:none;padding:10px 4px;font-size:.85rem;border-radius:12px}.tabs button.on{background:var(--bg);color:var(--red)}
+.sheet{position:fixed;inset:0;background:rgba(58,26,11,.5);display:flex;align-items:flex-end;z-index:20}.sheet>div{background:var(--bg);width:100%;max-width:720px;margin:0 auto;border-radius:24px 24px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 18px);max-height:90vh;overflow:auto}
+.jm{display:flex;gap:8px;align-items:center}.jm button{width:56px}.jm input{text-align:center;margin:0}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);background:var(--ok);color:#fff;padding:10px 18px;border-radius:999px;font-weight:600;z-index:50;max-width:92%;text-align:center}#toast.e{background:var(--red)}
+[hidden]{display:none!important}.mute{color:var(--mute);font-size:.85rem}
+</style></head><body>
+<div id="toast" hidden></div>
+<header><div>Perasin Admin<small id="who"></small></div><button class="g" id="keluar" hidden>Keluar</button></header>
+<main>
+<section id="login" class="card" style="margin-top:24px"><h3 style="margin-top:0">Masuk</h3>
+<label for="u">Username</label><input id="u" autocomplete="username" autocapitalize="none">
+<label for="p">Password</label><input id="p" type="password" autocomplete="current-password">
+<button class="w" id="masuk">Masuk</button></section>
+<section id="app" hidden>
+<div id="t_ring"></div>
+<div id="t_pel" hidden><input id="cari" placeholder="Cari nama atau nomor HP"><button class="k w" id="baru">+ Tambah pelanggan / stempel baru</button><div id="daftar"></div></div>
+<div id="t_log" hidden></div>
+<div id="t_akun" hidden></div>
+</section></main>
+<nav class="tabs" id="tabs" hidden><button data-t="ring" class="on">Ringkasan</button><button data-t="pel">Pelanggan</button><button data-t="log">Aktivitas</button><button data-t="akun">Akun</button></nav>
+<div class="sheet" id="sheet" hidden><div id="sh"></div></div>
+<script>
+var API='https://script.google.com/macros/s/AKfycby9_6kjBBtQS83L_JvtYkJNpBSC9LZFCTBq8WC2zSokHMzAwTXBbq6SqKs0YF6gq8xKFQ/exec',T=sessionStorage.getItem('pt')||'',D=null,tab='ring';
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function info(m,e){var t=$('toast');t.textContent=m;t.className=e?'e':'';t.hidden=false;clearTimeout(info.x);info.x=setTimeout(function(){t.hidden=true},3200)}
+function api(q){q.token=T;return fetch(API,{method:'POST',body:JSON.stringify(q)}).then(function(r){return r.json()}).then(function(r){if(r.habis)keluar(r.pesan);return r}).catch(function(){info('Tidak bisa terhubung ke server. Pastikan Apps Script sudah di-deploy New version dengan akses Anyone.',1);return{ok:false}})}
+function keluar(m){T='';D=null;sessionStorage.removeItem('pt');$('app').hidden=true;$('tabs').hidden=true;$('keluar').hidden=true;$('who').textContent='';$('login').hidden=false;$('sheet').hidden=true;if(m)info(m,1)}
+$('keluar').onclick=function(){keluar()};
+$('masuk').onclick=function(){api({aksi:'a_login',user:$('u').value,pass:$('p').value}).then(function(r){if(!r.ok){if(r.pesan)info(r.pesan,1);return}T=r.token;sessionStorage.setItem('pt',T);$('p').value='';muat()})};
+$('p').onkeydown=function(e){if(e.key==='Enter')$('masuk').click()};
+function muat(){return api({aksi:'a_data'}).then(function(r){if(!r.ok)return;D=r;$('login').hidden=true;$('app').hidden=false;$('tabs').hidden=false;$('keluar').hidden=false;$('who').textContent=r.user+' ('+(r.peran==='admin'?'Super admin':'Kasir')+')';$('tabs').querySelector('[data-t=akun]').textContent=r.peran==='admin'?'Akun':'Sandi';gambar()})}
+$('tabs').onclick=function(e){var t=e.target.getAttribute&&e.target.getAttribute('data-t');if(!t)return;tab=t;[].forEach.call($('tabs').children,function(b){b.className=b.getAttribute('data-t')===t?'on':''});gambar()};
+function item(p){return '<div class="row" data-n="'+p[0]+'"><div><b>'+esc(p[1]||'(tanpa nama)')+'</b><small>'+p[0]+(p[3]?' &middot; bonus '+esc(p[3]):'')+'</small></div><span class="chip">'+p[2]+'/'+D.target+'</span></div>'}
+function gambar(){
+ if(!D)return;['ring','pel','log','akun'].forEach(function(t){$('t_'+t).hidden=t!==tab});
+ var R=D.ringkas,mx=Math.max.apply(null,D.harian.map(function(h){return h[1]}).concat(1));
+ if(tab==='ring'){var dk=D.pelanggan.filter(function(p){return p[2]>=D.target-2}).sort(function(a,b){return b[2]-a[2]}).slice(0,12);
+  $('t_ring').innerHTML='<div class="pin">PIN harian hari ini<b>'+D.pin+'</b><small>Stempel dibuka '+D.jam+'</small></div><div class="kpi">'+[['Total pelanggan',R.total],['Baru hari ini',R.baru],['Stempel hari ini',R.stHari],['Hadiah ditukar',R.tukar],['Bonus diklaim',R.bonus]].map(function(k){return '<div><b>'+k[1]+'</b>'+k[0]+'</div>'}).join('')+'</div><h3>Stempel 14 hari terakhir</h3><div class="bars">'+D.harian.map(function(h){return '<div class="bar"><span>'+h[1]+'</span><i style="height:'+Math.round(h[1]/mx*80)+'%"></i><span>'+h[0].slice(3)+'</span></div>'}).join('')+'</div><h3>Hampir dapat hadiah</h3>'+(dk.length?dk.map(item).join(''):'<p class="mute">Belum ada pelanggan di stempel '+(D.target-2)+' ke atas.</p>')+'<button class="g w" id="seg">Segarkan data</button>';
+  $('seg').onclick=function(){muat().then(function(){info('Data diperbarui')})}}
+ if(tab==='pel'){var q=$('cari').value.toLowerCase(),a=D.pelanggan.filter(function(p){return !q||(p[1]+' '+p[0]).toLowerCase().indexOf(q)>=0}).sort(function(a,b){return b[2]-a[2]});$('daftar').innerHTML=a.slice(0,150).map(item).join('')||'<p class="mute">Tidak ada yang cocok.</p>'+(a.length>150?'<p class="mute">Menampilkan 150 teratas. Persempit pencarian.</p>':'')}
+ if(tab==='log')$('t_log').innerHTML='<h3>80 aktivitas terakhir</h3>'+D.log.map(function(l){return '<div class="row" style="cursor:default"><div><b>'+esc(l[3])+'</b><small>'+esc(l[1])+' &middot; stempel '+esc(l[4])+(l[5]?' &middot; '+esc(l[5]):'')+'</small></div><span class="chip">'+esc(l[0])+'</span></div>'}).join('');
+ if(tab==='akun'){var h='<h3>Ganti password saya</h3><div class="card"><input id="pl" type="password" placeholder="Password lama"><input id="pb" type="password" placeholder="Password baru (min. 8 karakter)"><button class="w" id="gp">Ganti password</button></div>';
+  if(D.peran==='admin')h+='<h3>Akun petugas</h3>'+D.akun.map(function(a){return '<div class="row" style="cursor:default"><div><b>'+esc(a[0])+'</b><small>'+(a[1]==='admin'?'Super admin':'Kasir')+' &middot; '+(a[2]==='ya'?'aktif':'nonaktif')+'</small></div><div><button class="g" data-r="'+esc(a[0])+'">Reset sandi</button> <button class="g" data-a="'+esc(a[0])+'" data-v="'+(a[2]==='ya'?0:1)+'">'+(a[2]==='ya'?'Nonaktifkan':'Aktifkan')+'</button></div></div>'}).join('')+'<h3>Tambah akun baru</h3><div class="card"><input id="nu" placeholder="Username (huruf/angka)" autocapitalize="none"><input id="np" type="password" placeholder="Password (min. 8 karakter)"><select id="nr"><option value="kasir">Kasir (tambah stempel, klaim, tukar)</option><option value="admin">Super admin (semua fitur)</option></select><button class="w" id="ba">Buat akun</button></div>';
+  $('t_akun').innerHTML=h;
+  $('gp').onclick=function(){api({aksi:'a_ganti_pass',lama:$('pl').value,baru:$('pb').value}).then(function(r){info(r.pesan||'Gagal',!r.ok);if(r.ok){$('pl').value='';$('pb').value=''}})};
+  if(D.peran==='admin'){$('ba').onclick=function(){api({aksi:'a_akun_baru',user:$('nu').value,pass:$('np').value,peran:$('nr').value}).then(function(r){info(r.pesan||'Gagal',!r.ok);if(r.ok)muat()})};
+   $('t_akun').onclick=function(e){var b=e.target,u=b.getAttribute&&(b.getAttribute('data-r')||b.getAttribute('data-a'));if(!u)return;if(b.getAttribute('data-r')){var pw=prompt('Password baru untuk '+u+' (min. 8 karakter):');if(!pw)return;api({aksi:'a_akun_ubah',user:u,pass:pw}).then(function(r){info(r.pesan||'Gagal',!r.ok)})}else api({aksi:'a_akun_ubah',user:u,aktif:b.getAttribute('data-v')==='1'}).then(function(r){info(r.pesan||'Gagal',!r.ok);if(r.ok)muat()})}}}
+}
+$('cari').oninput=gambar;
+$('t_ring').onclick=$('daftar').onclick=function(e){var r=e.target.closest&&e.target.closest('.row');if(r&&r.getAttribute('data-n'))buka(r.getAttribute('data-n'))};
+$('baru').onclick=function(){buka('')};
+function buka(n){
+ var p=null;D.pelanggan.forEach(function(x){if(x[0]===n)p=x});var adm=D.peran==='admin',op=D.pilihan.map(function(o){return '<option>'+esc(o)+'</option>'}).join('');
+ $('sh').innerHTML='<h3 style="margin-top:0">'+(p?esc(p[1]||'(tanpa nama)'):'Pelanggan baru / stempel manual')+'</h3>'+(p?'<p class="mute">'+p[0]+' &middot; stempel '+p[2]+' dari '+D.target+(p[3]?' &middot; bonus '+esc(p[3]):'')+' &middot; ditukar '+p[4]+'x</p>':'')+
+ '<label>Nomor HP</label><input id="sn" type="tel" inputmode="numeric" value="'+(p?p[0]:'')+'"'+(p?' readonly':'')+'>'+(p?'':'<label>Nama (wajib untuk pelanggan baru)</label><input id="sm" maxlength="30">')+
+ '<label>Jumlah stempel yang ditambahkan</label><div class="jm"><button class="g" id="jk">-</button><input id="sj" type="tel" value="1"><button class="g" id="jn">+</button></div><button class="w" id="sa">Tambah stempel</button>'+
+ '<label>Bonus kejutan</label><select id="sb">'+op+'</select><button class="k w" id="sbn">Klaim bonus</button><button class="k w" id="st">Tukar es jeruk gratis</button>'+
+ (adm?'<label>Ubah jumlah stempel langsung (khusus admin)</label><div class="jm"><input id="ss" type="tel" value="'+(p?p[2]:0)+'"><button id="ssb">Simpan</button></div>':'')+'<button class="g w" id="tt" style="margin-top:10px">Tutup</button>';
+ $('sheet').hidden=false;
+ var kirim=function(q){q.nomor=$('sn').value;if($('sm'))q.nama=$('sm').value;api(q).then(function(r){info(r.pesan||'Gagal',!r.ok);if(r.ok)muat().then(function(){var m=$('sn').value;if(D.pelanggan.some(function(x){return x[0]===m.replace(/\D/g,'').replace(/^(?!0)/,'0')}))buka(m.replace(/\D/g,'').replace(/^(?!0)/,'0'));else $('sheet').hidden=true})})};
+ $('jk').onclick=function(){$('sj').value=Math.max(1,(+$('sj').value||1)-1)};$('jn').onclick=function(){$('sj').value=Math.min(10,(+$('sj').value||1)+1)};
+ $('sa').onclick=function(){kirim({aksi:'a_tambah',jumlah:+$('sj').value||1})};$('sbn').onclick=function(){kirim({aksi:'a_bonus',pilihan:$('sb').value})};$('st').onclick=function(){kirim({aksi:'a_tukar'})};
+ if(adm)$('ssb').onclick=function(){kirim({aksi:'a_set',stempel:$('ss').value})};
+ $('tt').onclick=function(){$('sheet').hidden=true};
+}
+$('sheet').onclick=function(e){if(e.target===$('sheet'))$('sheet').hidden=true};
+if(T)muat();
+</script></body></html>
