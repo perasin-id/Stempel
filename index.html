@@ -120,6 +120,7 @@ html,body{overflow-x:hidden}
 a.wa{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-radius:18px;background:#25a244;color:#fff;font-weight:600;font-size:1.05rem;text-decoration:none;box-shadow:0 5px 0 #1a7a32}
 a.wa:active{transform:translateY(4px);box-shadow:0 1px 0 #1a7a32}
 a.wa svg{width:26px;height:26px;flex:none}
+#pin{-webkit-text-security:disc;text-security:disc}
 .hint{margin:12px 0 0;color:var(--mute);font-size:.9rem;text-align:center}
 .hint.kejut{color:#b3410a;font-weight:600;background:var(--empty);border:2px dashed var(--org);border-radius:14px;padding:10px 12px}
 .aturan{margin:0 0 14px;padding:10px 14px;border:2px dashed var(--org);border-radius:16px;background:var(--empty);font-size:.92rem;line-height:1.45}
@@ -283,7 +284,7 @@ function isiOpsi() {
 
 var GELAS = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 10h22l-3 24a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3z" fill="#f7931e"/><path d="M10 10h20l-.6 5H10.6z" fill="#ffc20e"/><path d="M26 10l5-8" stroke="#e8160c" stroke-width="3" stroke-linecap="round"/><circle cx="16" cy="24" r="2" fill="#ffe3a3"/></svg>';
 
-function bersihPin() { if ($('pin').value.length !== 6) $('pin').value = ''; atur(); }
+function bersihPin() { $('pin').value = ''; $('jmlMaster').value = '1'; atur(); }
 function atur() {
   var mm = $('pin').value.length === 6, ada = bonusDi > 0 && pilihanBonus.length > 0, siap = ada && jml === bonusDi && !bonus, penuh = jml >= target;
   var buka = siap || (mm && ada), lama = $('bonusBox').hidden;
