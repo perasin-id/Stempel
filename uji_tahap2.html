@@ -1,0 +1,39 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Uji Tahap 2</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;padding:16px;background:#fffaf3;color:#3a1a0b}h3{margin:18px 0 4px}input,button{font:inherit;width:100%;padding:12px;margin:5px 0;border-radius:12px;border:2px solid #ffd9a8;box-sizing:border-box}button{background:#e8160c;color:#fff;border:0;font-weight:600}pre{background:#fff;border:2px solid #ffd9a8;border-radius:12px;padding:12px;white-space:pre-wrap;word-break:break-all;min-height:90px}</style></head><body>
+<h2>Uji Tahap 2 - Stempel Digital</h2>
+<label>Alamat Web app (/exec)</label><input id="u" placeholder="https://script.google.com/macros/s/.../exec">
+<pre id="o">Hasil akan tampil di sini.</pre>
+<h3>A. Umum</h3>
+<button id="ping">Ping server</button>
+<h3>B. Login (Super Admin atau mitra)</h3>
+<input id="a" placeholder="username" autocapitalize="none" autocomplete="off"><input id="p" type="password" placeholder="password" autocomplete="off">
+<button id="masuk">Masuk</button><button id="saya">Siapa saya</button><button id="keluar">Keluar</button>
+<h3>C. Daftar mitra uji (tanpa login)</h3>
+<input id="n" placeholder="nama usaha" value="Es Jeruk Uji"><input id="w" placeholder="nomor WA" value="081200000001"><input id="mu" placeholder="username mitra, contoh ujimitra01" autocapitalize="none" autocomplete="off"><input id="mp" type="password" placeholder="password mitra (min 10)" autocomplete="off">
+<button id="daftar">Daftar mitra uji</button>
+<input id="pid" placeholder="ID pesanan (terisi otomatis)"><input id="bk" placeholder="bukti, contoh: Transfer jam 10 a.n. Uji">
+<button id="lapor">Lapor bayar</button><button id="cek">Cek pesanan</button>
+<h3>D. Super Admin (harus login sebagai Super Admin)</h3>
+<button id="plist">Daftar pesanan</button><button id="konf">Konfirmasi bayar (ID di atas)</button><button id="tolak">Tolak bayar (ID di atas)</button><button id="mlist">Daftar mitra</button>
+<h3>E. Ganti password (harus login)</h3>
+<input id="pl" type="password" placeholder="password lama" autocomplete="off"><input id="pb" type="password" placeholder="password baru (min 10)" autocomplete="off">
+<button id="ganti">Ganti password</button>
+<script>
+var T='',$=function(i){return document.getElementById(i)},v=function(i){return $(i).value};
+try{$('u').value=localStorage.getItem('sd_u')||''}catch(e){}
+function kirim(q){try{localStorage.setItem('sd_u',v('u'))}catch(e){}q.token=T;$('o').textContent='Menunggu...';
+ return fetch(v('u').trim(),{method:'POST',body:JSON.stringify(q)}).then(function(r){return r.json()}).then(function(r){var t=JSON.stringify(r,null,1);if(T)t=t.split(T).join('(token)');$('o').textContent=t;window.scrollTo(0,0);return r}).catch(function(e){$('o').textContent='GAGAL terhubung: '+e})}
+function pasang(i,f){$(i).onclick=f}
+pasang('ping',function(){kirim({aksi:'ping'})});
+pasang('masuk',function(){kirim({aksi:'masuk',user:v('a'),pass:v('p')}).then(function(r){if(r&&r.token)T=r.token})});
+pasang('saya',function(){kirim({aksi:'saya'})});
+pasang('keluar',function(){kirim({aksi:'keluar'}).then(function(){T=''})});
+pasang('daftar',function(){kirim({aksi:'daftar_mitra',nama:v('n'),wa:v('w'),username:v('mu'),password:v('mp')}).then(function(r){if(r&&r.pesanan_id)$('pid').value=r.pesanan_id})});
+pasang('lapor',function(){kirim({aksi:'lapor_bayar',pesanan_id:v('pid').trim(),bukti:v('bk')})});
+pasang('cek',function(){kirim({aksi:'cek_pesanan',pesanan_id:v('pid').trim()})});
+pasang('plist',function(){kirim({aksi:'pesanan_list'})});
+pasang('konf',function(){kirim({aksi:'konfirmasi_bayar',pesanan_id:v('pid').trim()})});
+pasang('tolak',function(){kirim({aksi:'tolak_bayar',pesanan_id:v('pid').trim()})});
+pasang('mlist',function(){kirim({aksi:'mitra_list'})});
+pasang('ganti',function(){kirim({aksi:'ganti_pass',lama:v('pl'),baru:v('pb')})});
+</script></body></html>
