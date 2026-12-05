@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kartu Stempel</title>
+<style>
+:root{--merah:#e8160c;--tinta:#3a1a0b;--krem:#fffaf3;--garis:#ffd9a8;--lembut:#8a6a55}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:var(--krem);color:var(--tinta);line-height:1.45}
+main{max-width:480px;margin:0 auto;padding:20px 16px 40px}
+header{background:var(--merah);color:#fff;border-radius:20px;padding:22px 20px;text-align:center}
+header h1{margin:0;font-size:1.4rem}
+header p{margin:6px 0 0;opacity:.92;font-size:.95rem}
+.kartu{background:#fff;border:2px solid var(--garis);border-radius:20px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input{font:inherit;width:100%;padding:14px;border:2px solid var(--garis);border-radius:12px;background:#fff;color:var(--tinta)}
+input:focus,button:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
+button{font:inherit;font-weight:700;width:100%;min-height:48px;margin-top:12px;border:0;border-radius:12px;background:var(--merah);color:#fff;cursor:pointer}
+button.sekunder{background:#fff;color:var(--tinta);border:2px solid var(--garis)}
+button:disabled{opacity:.55;cursor:wait}
+#grid{display:grid;gap:10px;margin:6px 0 10px}
+.slot{aspect-ratio:1;border:2px dashed var(--garis);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--lembut);background:var(--krem)}
+.slot.isi{border:2px solid var(--merah);background:var(--merah);color:#fff;font-size:1.3rem}
+.slot.baru{animation:pop .45s ease}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.slot.baru{animation:none}}
+#ket{text-align:center;font-weight:700;font-size:1.05rem;margin:0}
+#sisa{text-align:center;color:var(--lembut);margin:4px 0 0;font-size:.95rem}
+.bonus{margin-top:14px;padding:14px;border-radius:14px;background:#fff1d6;border:2px solid #f5b94a;text-align:center;font-weight:600}
+.pesan{margin-top:14px;padding:12px 14px;border-radius:12px;font-weight:600;background:#f3ece4}
+.pesan.ok{background:#e3f6e6;color:#17612a}
+.pesan.err{background:#fde4e2;color:#a3170f}
+.kecil{font-size:.9rem;color:var(--lembut);text-align:center;margin-top:10px}
+[hidden]{display:none!important}
+footer{text-align:center;color:var(--lembut);font-size:.8rem;margin-top:26px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="nama">Kartu Stempel</h1>
+    <p id="sub">Memuat kartu...</p>
+  </header>
+
+  <div id="pesan" class="pesan" role="status" aria-live="polite" hidden></div>
+
+  <section id="masuk" class="kartu" hidden>
+    <form id="fMasuk" autocomplete="off">
+      <label for="wa">Nomor WhatsApp kamu</label>
+      <input id="wa" type="tel" inputmode="numeric" placeholder="contoh 081234567890" required>
+      <button type="submit" id="bMasuk">Lihat kartu saya</button>
+    </form>
+    <p class="kecil">Nomor dipakai hanya untuk mencatat stempelmu di kartu ini.</p>
+  </section>
+
+  <section id="kartu" class="kartu" hidden>
+    <p id="ket"></p>
+    <div id="grid" aria-label="Stempel"></div>
+    <p id="sisa"></p>
+    <div id="bonus" class="bonus" hidden></div>
+
+    <div id="areaAmbil" hidden>
+      <button type="button" id="bBuka">Ambil stempel hari ini</button>
+      <form id="fAmbil" autocomplete="off" hidden>
+        <label for="pin">PIN hari ini (tanya kasir)</label>
+        <input id="pin" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="4 angka" required>
+        <div id="barisNama" hidden>
+          <label for="nm">Nama kamu (boleh kosong)</label>
+          <input id="nm" type="text" maxlength="30">
+        </div>
+        <button type="submit" id="bAmbil">Kirim</button>
+      </form>
+    </div>
+
+    <button type="button" id="bGanti" class="sekunder">Ganti nomor</button>
+    <p class="kecil" id="nomorTampil"></p>
+  </section>
+
+  <footer>Stempel Digital Indonesia</footer>
+</main>
+
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbxQQXMpd7SZL02zwc9rdZENFxmQMt97sfj7vuyQ06lPE_TolNT5gcx2FZqKM5nK8O2QTA/exec';
+var $ = function (i) { return document.getElementById(i); };
+var slug = (new URLSearchParams(location.search).get('m') || '').toLowerCase().trim();
+var KEY = 'sdi_nomor_' + slug, nomor = '', info = null, sibuk = false;
+
+function pesan(t, jenis) { var e = $('pesan'); e.textContent = t || ''; e.className = 'pesan ' + (jenis || ''); e.hidden = !t; }
+function simpan(n) { try { localStorage.setItem(KEY, n); } catch (e) {} }
+function ingat() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+function lupa() { try { localStorage.removeItem(KEY); } catch (e) {} }
+function kunci(b) { sibuk = b; ['bMasuk', 'bBuka', 'bAmbil', 'bGanti'].forEach(function (i) { $(i).disabled = b; }); }
+function samar(n) { var d = String(n).replace(/\D/g, ''); return d.slice(0, 4) + '••••' + d.slice(-3); }
+
+function panggil(q) {
+  q.slug = slug;
+  return fetch(API, { method: 'POST', body: JSON.stringify(q) })
+    .then(function (r) { return r.json(); })
+    .catch(function () { return { ok: false, pesan: 'Koneksi bermasalah. Periksa internet lalu coba lagi.' }; });
+}
+
+function gambar(d, baru) {
+  var g = $('grid'), t = d.target, kol = t <= 4 ? t : (t <= 8 ? 4 : 5);
+  g.style.gridTemplateColumns = 'repeat(' + kol + ',1fr)';
+  g.textContent = '';
+  for (var i = 1; i <= t; i++) {
+    var s = document.createElement('div');
+    s.className = 'slot' + (i <= d.stempel ? ' isi' : '') + (baru && i === d.stempel ? ' baru' : '');
+    s.textContent = i <= d.stempel ? '✓' : String(i);
+    g.appendChild(s);
+  }
+  $('ket').textContent = d.stempel + ' dari ' + t + ' stempel';
+  var sisa = t - d.stempel;
+  $('sisa').textContent = sisa === 1 ? 'Tinggal 1 lagi untuk bonus!' : 'Kurang ' + sisa + ' stempel lagi untuk bonus.';
+  var b = $('bonus');
+  if (d.bonus > 0) { b.textContent = '🎁 Kamu punya ' + d.bonus + ' bonus: ' + (d.bonus_nama || info.bonus) + '. Tunjukkan layar ini ke kasir.'; b.hidden = false; }
+  else { b.hidden = true; }
+  $('barisNama').hidden = !(d.stempel === 0 && d.bonus === 0 && !d.ditukar);
+  $('nomorTampil').textContent = 'Nomor: ' + samar(nomor);
+}
+
+function tampilKartu(auto) {
+  kunci(true);
+  panggil({ aksi: 'kartu_saya', nomor: nomor }).then(function (r) {
+    kunci(false);
+    if (!r.ok) { if (!auto) pesan(r.pesan || 'Gagal memuat kartu.', 'err'); $('kartu').hidden = true; $('masuk').hidden = false; if (auto) lupa(); return; }
+    pesan('');
+    simpan(nomor);
+    r.ditukar = r.ditukar || 0;
+    window._terakhir = r;
+    gambar(r, false);
+    $('masuk').hidden = true; $('kartu').hidden = false;
+    $('areaAmbil').hidden = !info.buka;
+    $('fAmbil').hidden = true; $('bBuka').hidden = false;
+    if (!info.buka) pesan('Kartu ini sedang tidak aktif. Hubungi pemilik usaha.', 'err');
+  });
+}
+
+$('fMasuk').addEventListener('submit', function (e) {
+  e.preventDefault();
+  if (sibuk) return;
+  nomor = $('wa').value.trim();
+  tampilKartu(false);
+});
+
+$('bBuka').addEventListener('click', function () { $('fAmbil').hidden = false; $('bBuka').hidden = true; $('pin').focus(); });
+
+$('fAmbil').addEventListener('submit', function (e) {
+  e.preventDefault();
+  if (sibuk) return;
+  kunci(true); pesan('Memeriksa PIN...');
+  panggil({ aksi: 'ambil_stempel', nomor: nomor, pin: $('pin').value.trim(), nama: $('nm').value }).then(function (r) {
+    kunci(false);
+    if (!r.ok) { pesan(r.pesan || 'Gagal mengambil stempel.', 'err'); return; }
+    var lama = window._terakhir || {};
+    r.bonus_nama = lama.bonus_nama; r.ditukar = lama.ditukar || 0;
+    window._terakhir = r;
+    gambar(r, true);
+    $('pin').value = ''; $('fAmbil').hidden = true; $('bBuka').hidden = false;
+    pesan(r.dapat_bonus ? 'Selamat! Kartumu penuh dan kamu dapat bonus 🎉' : 'Stempel berhasil ditambahkan ✓', 'ok');
+  });
+});
+
+$('bGanti').addEventListener('click', function () { lupa(); nomor = ''; $('wa').value = ''; $('kartu').hidden = true; $('masuk').hidden = false; pesan(''); $('wa').focus(); });
+
+(function mulai() {
+  if (!slug) { $('sub').textContent = 'Link kartu tidak lengkap.'; pesan('Minta link kartu yang benar dari kasir.', 'err'); return; }
+  panggil({ aksi: 'kartu_info' }).then(function (r) {
+    if (!r.ok) { $('sub').textContent = 'Kartu tidak ditemukan.'; pesan(r.pesan || 'Kartu tidak ditemukan.', 'err'); return; }
+    info = r;
+    $('nama').textContent = r.nama;
+    document.title = 'Kartu Stempel ' + r.nama;
+    $('sub').textContent = 'Kumpulkan ' + r.target + ' stempel, dapatkan: ' + r.bonus;
+    var n = ingat();
+    if (n) { nomor = n; tampilKartu(true); } else { $('masuk').hidden = false; }
+    if (!r.buka) pesan('Kartu ini sedang tidak aktif. Hubungi pemilik usaha.', 'err');
+  });
+})();
+</script>
+</body>
+</html>
