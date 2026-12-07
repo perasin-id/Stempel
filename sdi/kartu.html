@@ -174,6 +174,9 @@ body.so #fab{display:none}
 @media (prefers-reduced-motion:reduce){.mas svg,.la,.kk,.hd,.logo,.logo img{animation-duration:12s!important}}
 #fab,#studio,#scrim{display:none!important}
 .saran{margin:22px 0 0;padding:18px 16px;border-radius:22px;background:var(--netral);border:2px solid var(--garis);text-align:center}.saran h3{margin:0 0 6px;font-size:1.15rem}.saran p{margin:0 0 14px;color:var(--lembut);font-size:.92rem;line-height:1.45}a.wa{display:flex;align-items:center;justify-content:center;gap:10px;padding:14px;border-radius:18px;background:#25a244;color:#fff;font-weight:600;text-decoration:none;box-shadow:0 5px 0 #1a7a32}a.wa svg{width:26px;height:26px}
+body.contoh #fAmbil,body.contoh #bGanti,body.contoh #saran,body.contoh #masuk{display:none!important}
+.cbar{display:flex;gap:6px;align-items:center;padding:8px 10px;background:var(--netral);border-bottom:2px solid var(--garis);position:sticky;top:0;z-index:30;font-size:.85rem;color:var(--lembut)}
+.cbar span{flex:none}.cbar button{margin:0;width:auto;flex:1;min-height:34px;padding:0 6px;font-size:.85rem;border-radius:12px;box-shadow:none;background:var(--kartu);color:var(--tinta);border:2px solid var(--garis)}
 </style>
 </head>
 <body>
@@ -370,6 +373,29 @@ $('fAmbil').onsubmit=function(e){e.preventDefault();if(sibuk)return;buka();
   var sel=function(){sibuk=false;hist.unshift({n:add,f:penuh,w:new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})});last={stempel:r.stempel,bonus:r.bonus,tot:r.total||0};gambar(last,!penuh);if(!penuh)bunyi('tancap');pesan(penuh?'Selamat! Kartumu penuh 🎉':'Stempel berhasil ditambahkan ✓','ok');setTimeout(tawarPasang,2200)};
   if(penuh){gambar({stempel:T,bonus:0},false);pesta({meriah:1,judul:'Kartu penuh!',sub:'Hadiah '+MITRA.hadiah+' menantimu di kasir!'},sel)}else pesta({judul:'Yeay! +'+add+' stempel',sub:r.bonus_baru_dapat?'Termasuk bonus pelanggan baru!':'Stempelmu masuk ke kartu!'},sel)})};
 $('bGanti').onclick=function(){lupa();$('kartu').hidden=true;$('masuk').hidden=false;$('wa').value='';pesan('')};
+var CONTOH=/[?&]contoh=1(&|$)/.test(location.search);
+function terapContoh(c){
+ c=c||{};MITRA.nama=String(c.nama||MITRA.nama||'Nama Usaha').slice(0,28);MITRA.hadiah=String(c.hadiah||MITRA.hadiah||'Hadiah').slice(0,60);
+ var t=Math.floor(+c.target);MITRA.stamp=t>=3&&t<=30?t:(MITRA.stamp||5);
+ MITRA.logo=(typeof c.logo=='string'&&c.logo.indexOf('data:image/')==0&&c.logo.length<60000)?c.logo:'';
+ if(ANIM[c.animasi])cur.t=c.animasi;if(WARNA[c.warna])cur.w=c.warna;if(M[c.maskot])cur.k=c.maskot;
+ terapkanMitra();gaya();gambar(last||{stempel:0,bonus:0,tot:0},false)}
+function setContoh(m){buka();
+ if(m=='penuh'){last={stempel:T-1,bonus:0,tot:0};gambar({stempel:T,bonus:0},false);
+  pesta({meriah:1,judul:'Kartu penuh!',sub:'Hadiah '+MITRA.hadiah+' menantimu di kasir!'},function(){last={stempel:0,bonus:1,tot:T};gambar(last,false);pesan('Selamat! Kartumu penuh 🎉','ok')});return}
+ if(m=='satu'){var n=Math.min(T-2,(last?last.stempel:0)+1);if(n<1)n=1;last={stempel:n,bonus:0,tot:0};
+  pesta({judul:'Yeay! +1 stempel',sub:'Stempelmu masuk ke kartu!'},function(){gambar(last,true);bunyi('tancap');pesan('Stempel berhasil ditambahkan ✓','ok')});return}
+ last={stempel:m=='setengah'?Math.floor(T/2):0,bonus:0,tot:0};gambar(last,false);pesan('')}
+function modeContoh(){
+ document.body.classList.add('contoh');INFO={buka:true};nomor='081234567890';nm='Contoh';
+ window.tawarPasang=function(){};
+ var bar=document.createElement('div');bar.className='cbar';bar.appendChild(document.createElement('span')).textContent='Contoh:';
+ [['Kosong','kosong'],['Setengah','setengah'],['+1 stempel','satu'],['Penuh','penuh']].forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent=x[0];b.onclick=function(){setContoh(x[1])};bar.appendChild(b)});
+ document.body.insertBefore(bar,document.body.firstChild);
+ $('masuk').hidden=true;$('kartu').hidden=false;
+ window.addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||e.data.tipe!=='cfg')return;terapContoh(e.data.cfg)});
+ terapContoh({});setContoh('setengah');
+ try{parent.postMessage({tipe:'siap'},location.origin)}catch(x){}}
 function muatKonfig(){
  if(!slug){$('hSub').textContent='Link kartu tidak lengkap.';pesan('Minta link kartu yang benar dari kasir.','err');return}
  panggil({aksi:'kartu_info'}).then(function(r){
@@ -380,7 +406,7 @@ function muatKonfig(){
   terapkanMitra();gaya();
   try{nm=localStorage.getItem(KM)||''}catch(e){}
   var n=ingat();if(n){nomor=n;masukKartu(true)}else{$('masuk').hidden=false}})}
-gaya();pesan('');muatKonfig();setInterval(function(){var e=$('pesan');if(e.className=='pesan '&&!sibuk&&$('pesta').hidden)e.textContent=TIPS[Math.random()*TIPS.length|0]},7000);
+gaya();pesan('');(CONTOH?modeContoh():muatKonfig());setInterval(function(){var e=$('pesan');if(e.className=='pesan '&&!sibuk&&$('pesta').hidden)e.textContent=TIPS[Math.random()*TIPS.length|0]},7000);
 var ul=0;function unlock(){buka();if(ul||!ctx)return;try{var u=ctx.createBufferSource();u.buffer=ctx.createBuffer(1,1,22050);u.connect(ctx.destination);u.start(0);ul=1}catch(e){}}
 ['pointerdown','touchend','click','keydown'].forEach(function(ev){addEventListener(ev,unlock,true)});
 /* ---------- PASANG KE LAYAR UTAMA (ikon = logo mitra) ---------- */
