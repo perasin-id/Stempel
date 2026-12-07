@@ -41,6 +41,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--org);outline-of
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .lembut{color:var(--lembut);font-size:.9rem;margin:4px 0}
 .dua{display:flex;gap:8px}.dua>*{flex:1}
+img.foto{display:block;max-width:100%;margin-top:8px;border-radius:12px;border:2px solid var(--garis)}
 img.qr{display:block;margin:10px auto 0;border-radius:12px;background:#fff;padding:6px}
 [hidden]{display:none!important}
 </style>
@@ -87,7 +88,8 @@ function muatP(){kirim({aksi:'pesanan_list'}).then(function(r){if(!r.ok)return p
 function cekP(p){return p.status=='menunggu_bayar'&&p.bayar=='menunggu_verifikasi'}
 function tampilP(){var h=$('listP');h.textContent='';var d=PS.filter(function(p){return FIL=='semua'||(FIL=='cek'&&cekP(p))||(FIL=='belum'&&p.status=='menunggu_bayar'&&p.bayar!='menunggu_verifikasi')||(FIL=='lunas'&&p.status=='lunas')});
  if(!d.length){h.appendChild(el('p','lembut','Tidak ada pesanan di daftar ini.'));return}
- d.forEach(function(p){var row=el('div','row'),a=el('div'),ak=el('div','aks');a.appendChild(el('b','',p.nama+' • '+rp(p.total)));a.appendChild(el('small','','Paket: '+(p.paket||'-')+' • '+p.dibuat+' • WA '+p.wa));a.appendChild(el('small','','Status: '+p.status+' • Pembayaran: '+p.bayar+(p.bukti?' • "'+p.bukti+'"':'')));
+ d.forEach(function(p){var row=el('div','row'),a=el('div'),ak=el('div','aks');a.appendChild(el('b','',p.nama+' • '+rp(p.total)));a.appendChild(el('small','',p.dibuat+' • WA '+p.wa));a.appendChild(el('small','','Status: '+p.status+' • Pembayaran: '+p.bayar+(p.bukti?' • "'+p.bukti+'"':'')));
+  if(p.foto){var fb=el('button','kc alt','Lihat foto bukti'),fw=el('div');fb.style.marginTop='6px';fb.onclick=function(){if(fw.firstChild){fw.textContent='';fb.textContent='Lihat foto bukti';return}sibuk(fb,1);kirim({aksi:'foto_bukti',pesanan_id:p.pesanan_id}).then(function(r){sibuk(fb,0);if(!r.ok)return pesan('mP',r.pesan||'Gagal memuat foto.','err');var im=el('img','foto');im.alt='Foto bukti transfer';im.src=r.foto;fw.appendChild(im);fb.textContent='Sembunyikan foto'})};a.appendChild(fb);a.appendChild(fw)}
   if(p.status=='menunggu_bayar'){var k=el('button','kc','Lunas'),t=el('button','kc alt','Tolak');k.onclick=function(){if(confirm('Konfirmasi LUNAS '+p.nama+' sebesar '+rp(p.total)+'? Pastikan uang sudah masuk.'))aks('konfirmasi_bayar',p.pesanan_id,k)};t.onclick=function(){aks('tolak_bayar',p.pesanan_id,t)};t.disabled=p.bayar!='menunggu_verifikasi';ak.appendChild(k);ak.appendChild(t)}
   row.appendChild(a);row.appendChild(ak);h.appendChild(row)})}
 function aks(a,id,b){sibuk(b,1);kirim({aksi:a,pesanan_id:id}).then(function(r){sibuk(b,0);pesan('mP',r.pesan||(r.ok?'Berhasil.':'Gagal.'),r.ok?'ok':'err');muatP()})}
