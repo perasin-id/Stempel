@@ -79,6 +79,7 @@ img.qr{display:block;margin:10px auto 0;border-radius:12px;background:#fff;paddi
   <label>Warna</label><div class="pil" id="cWarna"></div>
   <label>Maskot</label><div class="pil" id="cMaskot"></div>
   <label for="fLogo">Logo usaha (diperkecil otomatis)</label><input id="fLogo" type="file" accept="image/*"><img class="qr" id="pv" alt="" width="120" hidden><button class="kc alt" id="bHapusLogo" type="button" style="margin-top:8px">Hapus logo</button></div>
+ <div class="card" id="cPrat"><h2>Pratinjau kartu</h2><p class="lembut">Lihat kartu seperti yang dilihat pelanggan, lengkap dengan animasi dan suaranya. Ketuk tombol di dalam kartu untuk mencobanya. Tidak ada data yang berubah.</p><button class="blok alt" id="bPrat" type="button">Tampilkan pratinjau</button><iframe id="ifPrat" title="Pratinjau kartu" hidden style="width:100%;height:600px;border:2px solid var(--garis);border-radius:16px;margin-top:10px;background:var(--krem)"></iframe></div>
  <button class="blok" id="bSimpan">Simpan pengaturan</button><div id="mT" class="msg" hidden></div>
  <p class="lembut" style="text-align:center"><a id="lihat" target="_blank" rel="noopener">Lihat kartu pelanggan</a></p>
 </section>
@@ -105,13 +106,13 @@ var ANIMS=[['palu','🔨 Palu'],['petir','⚡ Petir'],['meteor','☄️ Meteor']
 var WARNAS=[['oranye','#f7931e'],['merah','#ef4a3f'],['kuning','#f5c400'],['hijau','#5bb768'],['tosca','#1aa6a0'],['biru','#2f8bf0'],['ungu','#7b5cf0'],['pink','#e87aa0'],['cokelat','#8a5233'],['hitam','#3b3f4a']];
 var MASKOTS=[['kucing','🐱'],['panda','🐼'],['robot','🤖'],['dino','🦖'],['kelinci','🐰'],['alien','👽'],['gorila','🦍']];
 var ST={aktif:'Aktif',tenggang:'Masa tenggang',berakhir:'Berakhir',ditangguhkan:'Ditangguhkan',menunggu:'Menunggu pembayaran'};
-var INFO=null,PL=[],pil={anim:'',warna:'',maskot:''},LOGO,LINK='';
+var INFO=null,PL=[],pil={anim:'',warna:'',maskot:''},LOGO,LINK='',PRAT=false;
 function hariIni(){return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'})}
 function sisa(b){return b?Math.round((Date.parse(b)-Date.parse(hariIni()))/86400000):0}
 function keluarLokal(t){TK='';try{sessionStorage.removeItem('sdi_tk')}catch(e){}$('app').hidden=true;$('login').hidden=false;if(t)pesan('mL',t,'err')}
 function tab(n){TABS.forEach(function(x){$('s-'+x[0]).hidden=x[0]!=n});Array.prototype.forEach.call($('tabs').children,function(b){b.className=b.dataset.t==n?'on':''});if(n=='pelanggan')muatPelanggan();if(n=='langganan')muatLangganan();window.scrollTo(0,0)}
 TABS.forEach(function(x){var b=el('button','',x[1]);b.dataset.t=x[0];b.onclick=function(){tab(x[0])};$('tabs').appendChild(b)});
-function chips(id,daftar,k,fl){var h=$(id);h.textContent='';daftar.forEach(function(d){var b=el('button',pil[k]===d[0]?'on':'');b.type='button';fl(b,d);b.onclick=function(){pil[k]=d[0];chips(id,daftar,k,fl)};h.appendChild(b)})}
+function chips(id,daftar,k,fl){var h=$(id);h.textContent='';daftar.forEach(function(d){var b=el('button',pil[k]===d[0]?'on':'');b.type='button';fl(b,d);b.onclick=function(){pil[k]=d[0];chips(id,daftar,k,fl);kirimPrat()};h.appendChild(b)})}
 function chipSemua(){chips('cAnim',ANIMS,'anim',function(b,d){b.textContent=d[1]});chips('cWarna',WARNAS,'warna',function(b,d){var s=el('span','dot');s.style.background=d[1];b.appendChild(s);b.appendChild(document.createTextNode(d[0]))});chips('cMaskot',MASKOTS,'maskot',function(b,d){b.textContent=d[1]+' '+d[0]})}
 function render(){
  $('tNama').textContent=INFO.nama;$('tStatus').textContent=ST[INFO.status]||INFO.status;
@@ -125,7 +126,7 @@ function render(){
  $('fNama').value=INFO.nama;$('fBonus').value=INFO.bonus;$('fTarget').value=INFO.target;$('fHarian').value=INFO.harian;$('fBB').value=INFO.bonus_baru;$('fWa').value=INFO.wa||'';
  pil.anim=INFO.animasi;pil.warna=INFO.warna;pil.maskot=INFO.maskot;LOGO=undefined;
  if(INFO.logo){$('pv').src=INFO.logo;$('pv').hidden=false}else{$('pv').hidden=true}
- chipSemua()}
+ chipSemua();kirimPrat()}
 function mulai(){kirim({aksi:'mitra_info'}).then(function(r){if(!r||!r.ok){if(!(r&&r.habis))keluarLokal(r&&r.pesan||'Gagal memuat data.');return}INFO=r;$('login').hidden=true;$('app').hidden=false;render();tab('beranda')})}
 $('bMasuk').onclick=function(){var b=this;sibuk(b,1);kirim({aksi:'masuk',user:$('u').value,pass:$('p').value}).then(function(r){sibuk(b,0);if(!r.ok)return pesan('mL',r.pesan||'Gagal masuk.','err');TK=r.token;if(r.peran!='mitra'){kirim({aksi:'keluar'});TK='';return pesan('mL','Akun ini bukan akun mitra. Super Admin masuk lewat super.html.','err')}try{sessionStorage.setItem('sdi_tk',TK)}catch(e){}$('p').value='';pesan('mL','');mulai()})};
 $('p').onkeydown=$('u').onkeydown=function(e){if(e.key=='Enter')$('bMasuk').click()};
@@ -146,10 +147,15 @@ function aksiPL(a,n,b){sibuk(b,1);kirim({aksi:a,nomor:n}).then(function(r){sibuk
 $('cari').oninput=tampilPL;$('bMuat').onclick=muatPelanggan;
 /* tampilan */
 function kecil(file,cb){var im=new Image(),fr=new FileReader();fr.onload=function(){im.onload=function(){var hasil='';[[220,'image/webp',.85],[160,'image/webp',.8],[120,'image/webp',.7],[220,'image/png'],[120,'image/png']].some(function(c){var k=Math.min(1,c[0]/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);var d=cv.toDataURL(c[1],c[2]);if(d.indexOf('data:'+c[1])==0&&d.length<44000){hasil=d;return true}});cb(hasil)};im.onerror=function(){cb('')};im.src=fr.result};fr.readAsDataURL(file)}
-$('fLogo').onchange=function(){var f=this.files[0];if(!f)return;kecil(f,function(d){if(!d)return pesan('mT','Gambar tidak bisa dipakai. Coba gambar lain yang lebih sederhana.','err');LOGO=d;$('pv').src=d;$('pv').hidden=false;pesan('mT','Logo siap. Tekan Simpan pengaturan.','ok')})};
-$('bHapusLogo').onclick=function(){LOGO='';$('pv').hidden=true;$('pv').removeAttribute('src')};
+$('fLogo').onchange=function(){var f=this.files[0];if(!f)return;kecil(f,function(d){if(!d)return pesan('mT','Gambar tidak bisa dipakai. Coba gambar lain yang lebih sederhana.','err');LOGO=d;$('pv').src=d;$('pv').hidden=false;kirimPrat();pesan('mT','Logo siap. Tekan Simpan pengaturan.','ok')})};
+$('bHapusLogo').onclick=function(){LOGO='';kirimPrat();$('pv').hidden=true;$('pv').removeAttribute('src')};
 $('bSimpan').onclick=function(){var b=this,q={aksi:'atur_kartu',nama:$('fNama').value,bonus:$('fBonus').value,target:$('fTarget').value,harian:$('fHarian').value,bonusbaru:$('fBB').value,wa:$('fWa').value,animasi:pil.anim,warna:pil.warna,maskot:pil.maskot};if(LOGO!==undefined)q.logo=LOGO;sibuk(b,1);
  kirim(q).then(function(r){sibuk(b,0);if(!r.ok)return pesan('mT',r.pesan||'Gagal menyimpan.','err');pesan('mT','Tersimpan. Kartu pelanggan sudah memakai pengaturan baru.','ok');kirim({aksi:'mitra_info'}).then(function(i){if(i.ok){INFO=i;render();$('s-tampilan').hidden=false}})})};
+/* pratinjau */
+function kirimPrat(){var f=$('ifPrat');if(!PRAT||!f.contentWindow)return;var lg=LOGO!==undefined?LOGO:(INFO&&INFO.logo)||'';f.contentWindow.postMessage({tipe:'cfg',cfg:{nama:$('fNama').value,hadiah:$('fBonus').value,target:$('fTarget').value,animasi:pil.anim,warna:pil.warna,maskot:pil.maskot,logo:lg}},location.origin)}
+$('bPrat').onclick=function(){var f=$('ifPrat');if(PRAT){PRAT=false;f.hidden=true;f.src='about:blank';this.textContent='Tampilkan pratinjau';return}PRAT=true;f.hidden=false;f.src=LINK.split('?')[0]+'?contoh=1';this.textContent='Sembunyikan pratinjau'};
+window.addEventListener('message',function(e){if(e.origin===location.origin&&e.data&&e.data.tipe=='siap')kirimPrat()});
+var tPrat;['fNama','fBonus','fTarget'].forEach(function(i){$(i).addEventListener('input',function(){clearTimeout(tPrat);tPrat=setTimeout(kirimPrat,250)})});
 /* langganan */
 function pilihPaketUI(w,r,judul){w.appendChild(el('p','lembut',judul));(r.pilihan_paket||[]).forEach(function(p){var b=el('button','blok alt',p.nama+' \u2022 '+rp(p.harga));b.onclick=function(){sibuk(b,1);kirim({aksi:'perpanjang',paket:p.id}).then(function(x){sibuk(b,0);if(!x.ok)return alert(x.pesan);muatLangganan()})};w.appendChild(b)})}
 function muatLangganan(){kirim({aksi:'pesanan_saya'}).then(function(r){var s=$('lgStatus'),by=$('lgBayar'),l=$('lgList');s.textContent='';by.textContent='';l.textContent='';if(!r.ok){s.appendChild(el('p','msg err',r.pesan||'Gagal memuat.'));return}
