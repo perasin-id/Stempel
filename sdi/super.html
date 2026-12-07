@@ -87,7 +87,7 @@ function muatP(){kirim({aksi:'pesanan_list'}).then(function(r){if(!r.ok)return p
 function cekP(p){return p.status=='menunggu_bayar'&&p.bayar=='menunggu_verifikasi'}
 function tampilP(){var h=$('listP');h.textContent='';var d=PS.filter(function(p){return FIL=='semua'||(FIL=='cek'&&cekP(p))||(FIL=='belum'&&p.status=='menunggu_bayar'&&p.bayar!='menunggu_verifikasi')||(FIL=='lunas'&&p.status=='lunas')});
  if(!d.length){h.appendChild(el('p','lembut','Tidak ada pesanan di daftar ini.'));return}
- d.forEach(function(p){var row=el('div','row'),a=el('div'),ak=el('div','aks');a.appendChild(el('b','',p.nama+' • '+rp(p.total)));a.appendChild(el('small','',p.dibuat+' • WA '+p.wa));a.appendChild(el('small','','Status: '+p.status+' • Pembayaran: '+p.bayar+(p.bukti?' • "'+p.bukti+'"':'')));
+ d.forEach(function(p){var row=el('div','row'),a=el('div'),ak=el('div','aks');a.appendChild(el('b','',p.nama+' • '+rp(p.total)));a.appendChild(el('small','','Paket: '+(p.paket||'-')+' • '+p.dibuat+' • WA '+p.wa));a.appendChild(el('small','','Status: '+p.status+' • Pembayaran: '+p.bayar+(p.bukti?' • "'+p.bukti+'"':'')));
   if(p.status=='menunggu_bayar'){var k=el('button','kc','Lunas'),t=el('button','kc alt','Tolak');k.onclick=function(){if(confirm('Konfirmasi LUNAS '+p.nama+' sebesar '+rp(p.total)+'? Pastikan uang sudah masuk.'))aks('konfirmasi_bayar',p.pesanan_id,k)};t.onclick=function(){aks('tolak_bayar',p.pesanan_id,t)};t.disabled=p.bayar!='menunggu_verifikasi';ak.appendChild(k);ak.appendChild(t)}
   row.appendChild(a);row.appendChild(ak);h.appendChild(row)})}
 function aks(a,id,b){sibuk(b,1);kirim({aksi:a,pesanan_id:id}).then(function(r){sibuk(b,0);pesan('mP',r.pesan||(r.ok?'Berhasil.':'Gagal.'),r.ok?'ok':'err');muatP()})}
