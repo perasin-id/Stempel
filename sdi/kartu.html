@@ -358,15 +358,15 @@ function gambar(d,baru){var g=$('grid');g.textContent='';g.style.gridTemplateCol
  $('namaTampil').textContent=nm;$('lv').textContent=lvl(d.tot||0);riwayat()}
 var API='https://script.google.com/macros/s/AKfycbxQQXMpd7SZL02zwc9rdZENFxmQMt97sfj7vuyQ06lPE_TolNT5gcx2FZqKM5nK8O2QTA/exec';
 var slug=(new URLSearchParams(location.search).get('m')||'').toLowerCase().trim(),KN='sdi_nomor_'+slug,KM='sdi_nama_'+slug,INFO=null;
-function panggil(q){q.slug=slug;return fetch(API,{method:'POST',body:JSON.stringify(q)}).then(function(r){return r.json()}).catch(function(){return{ok:false,pesan:'Koneksi bermasalah. Periksa internet lalu coba lagi.'}})}
+function panggil(q){q.slug=slug;return fetch(API,{method:'POST',body:JSON.stringify(q)}).then(function(r){return r.json()}).catch(function(){return{ok:false,jaringan:true,pesan:'Koneksi bermasalah. Periksa internet lalu coba lagi.'}})}
 function ingat(){try{return localStorage.getItem(KN)||''}catch(e){return ''}}
 function simpan(n,m){try{localStorage.setItem(KN,n);localStorage.setItem(KM,m)}catch(e){}}
 function lupa(){try{localStorage.removeItem(KN);localStorage.removeItem(KM)}catch(e){}}
 function masukKartu(auto){sibuk=true;
  panggil({aksi:'kartu_saya',nomor:nomor}).then(function(r){sibuk=false;
-  if(!r.ok){if(auto)lupa();else{bergetar($('wa'));toast(r.pesan||'Gagal memuat kartu');pesan(r.pesan||'Gagal memuat kartu.','err')}$('kartu').hidden=true;$('masuk').hidden=false;return}
-  simpan(nomor,nm);muatHist();last={stempel:r.stempel,bonus:r.bonus,tot:r.total||0};gambar(last,false);$('masuk').hidden=true;$('kartu').hidden=false;pesan('');
-  if(!INFO.buka)pesan('Kartu ini sedang tidak aktif. Hubungi pemilik usaha.','err')})}
+  if(!r.ok){if(auto&&r.jaringan){if($('kartu').hidden)$('masuk').hidden=false;pesan($('kartu').hidden?r.pesan:'Koneksi bermasalah. Ini data terakhir di HP-mu.','err');return}if(auto)lupa();else{bergetar($('wa'));toast(r.pesan||'Gagal memuat kartu');pesan(r.pesan||'Gagal memuat kartu.','err')}$('kartu').hidden=true;$('masuk').hidden=false;return}
+  simpan(nomor,nm);muatHist();last={stempel:r.stempel,bonus:r.bonus,tot:r.total||0};try{localStorage.setItem('sdi_kartu_'+slug+'_'+nomor,JSON.stringify(last))}catch(e){}gambar(last,false);$('masuk').hidden=true;$('kartu').hidden=false;pesan('');
+  if(INFO&&!INFO.buka)pesan('Kartu ini sedang tidak aktif. Hubungi pemilik usaha.','err')})}
 $('fMasuk').onsubmit=function(e){e.preventDefault();buka();if(sibuk)return;nomor=$('wa').value.replace(/\D/g,'');nm=$('nmDepan').value.trim();if(nomor.length<9){bergetar($('wa'));toast('Nomor HP belum lengkap');pesan('Nomor WhatsApp tidak valid.','err');return}masukKartu(false)};
 $('fAmbil').onsubmit=function(e){e.preventDefault();if(sibuk)return;buka();
  var pv=$('pin').value;if(pv.length<4){bergetar($('pins'));toast('Isi 4 angka PIN dulu ya');return}
@@ -400,16 +400,28 @@ function modeContoh(){
  window.addEventListener('message',function(e){if(e.origin!==location.origin||!e.data||e.data.tipe!=='cfg')return;terapContoh(e.data.cfg)});
  terapContoh({});setContoh('setengah');
  try{parent.postMessage({tipe:'siap'},location.origin)}catch(x){}}
-function muatKonfig(){
- if(!slug){$('hSub').textContent='Link kartu tidak lengkap.';pesan('Minta link kartu yang benar dari kasir.','err');return}
- panggil({aksi:'kartu_info'}).then(function(r){
-  if(!r.ok){$('hJudul').textContent='Kartu tidak ditemukan';pesan(r.pesan||'Kartu tidak ditemukan.','err');return}
-  INFO=r;if(r.wa){$('waChat').href='https://wa.me/'+r.wa+'?text='+encodeURIComponent('Halo '+r.nama+', saya mau tanya atau kasih saran soal kartu stempel.');$('saran').hidden=false}
+function terapInfo(r){INFO=r;if(r.wa){$('waChat').href='https://wa.me/'+r.wa+'?text='+encodeURIComponent('Halo '+r.nama+', saya mau tanya atau kasih saran soal kartu stempel.');$('saran').hidden=false}
   MITRA.nama=r.nama;MITRA.hadiah=r.bonus||MITRA.hadiah;MITRA.stamp=r.target||5;MITRA.logo=(typeof r.logo=='string'&&r.logo.indexOf('data:image/')==0)?r.logo:'';
   if(ANIM[r.animasi])cur.t=r.animasi;if(WARNA[r.warna])cur.w=r.warna;if(M[r.maskot])cur.k=r.maskot;
-  terapkanMitra();gaya();
-  try{nm=localStorage.getItem(KM)||''}catch(e){}
-  var n=ingat();if(n){nomor=n;masukKartu(true)}else{$('masuk').hidden=false}})}
+  terapkanMitra();gaya()}
+function muatKonfig(){
+ if(!slug){$('hSub').textContent='Link kartu tidak lengkap.';pesan('Minta link kartu yang benar dari kasir.','err');return}
+ var KI='sdi_info_'+slug,cache=null,n=ingat();
+ try{cache=JSON.parse(localStorage.getItem(KI)||'null')}catch(e){}
+ try{nm=localStorage.getItem(KM)||''}catch(e){}
+ var adaCache=!!(cache&&cache.ok&&cache.nama);
+ if(adaCache){
+  terapInfo(cache);
+  if(n){nomor=n;var kc=null;try{kc=JSON.parse(localStorage.getItem('sdi_kartu_'+slug+'_'+nomor)||'null')}catch(e){}
+   if(kc&&typeof kc.stempel=='number'){muatHist();last={stempel:Math.min(kc.stempel,T),bonus:kc.bonus||0,tot:kc.tot||0};gambar(last,false);$('masuk').hidden=true;$('kartu').hidden=false;pesan('Memperbarui kartu...')}
+   masukKartu(true)}
+  else{$('masuk').hidden=false}}
+ else pesan('Memuat kartu...');
+ panggil({aksi:'kartu_info'}).then(function(r){
+  if(!r.ok){if(adaCache)return;$('hJudul').textContent='Kartu tidak ditemukan';pesan(r.pesan||'Kartu tidak ditemukan.','err');return}
+  try{localStorage.setItem(KI,JSON.stringify(r))}catch(e){}
+  terapInfo(r);
+  if(!adaCache){pesan('');if(n){nomor=n;masukKartu(true)}else{$('masuk').hidden=false}}})}
 gaya();pesan('');(CONTOH?modeContoh():muatKonfig());setInterval(function(){var e=$('pesan');if(e.className=='pesan '&&!sibuk&&$('pesta').hidden)e.textContent=TIPS[Math.random()*TIPS.length|0]},7000);
 var ul=0;function unlock(){buka();if(ul||!ctx)return;try{var u=ctx.createBufferSource();u.buffer=ctx.createBuffer(1,1,22050);u.connect(ctx.destination);u.start(0);ul=1}catch(e){}}
 ['pointerdown','touchend','click','keydown'].forEach(function(ev){addEventListener(ev,unlock,true)});
