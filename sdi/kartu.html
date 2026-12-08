@@ -347,6 +347,10 @@ function panel(){var h=$('pilih');h.innerHTML='<p class="kecil">Bagian ini diisi
 var hist=[],TIPS=['Colek aku, aku bisa joget! 🕺','Kumpulkan stempel, hadiah menantimu 🎁','Jangan lupa tanya PIN ke kasir ya!','Satu hari satu stempel, rajin-rajin datang! 💪','Ketuk logo di atas, ada kejutan! ✨'];
 function lvl(n){return n<5?'Pemula 🌱':n<10?'Langganan ⭐':n<20?'Sultan 👑':'Legenda 🏆'}
 function hitung(el,to,T){var from=parseInt(el.dataset.v||0),s=Date.now();el.dataset.v=to;(function f(){var p=Math.min(1,(Date.now()-s)/600);el.textContent=Math.round(from+(to-from)*p)+' dari '+T;if(p<1)requestAnimationFrame(f)})()}
+function waktuRiw(){var d=new Date(),p=function(n){return('0'+n).slice(-2)};return p(d.getHours())+':'+p(d.getMinutes())+' '+p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+p(d.getFullYear()%100)}
+function kunciRiw(){return 'sdi_riw_'+slug+'_'+nomor}
+function muatHist(){hist=[];try{var a=JSON.parse(localStorage.getItem(kunciRiw())||'[]');if(Array.isArray(a))hist=a.filter(function(h){return h&&typeof h.w=='string'}).slice(0,5).map(function(h){return{n:+h.n||1,f:!!h.f,w:h.w.slice(0,20)}})}catch(e){}}
+function simpanHist(){try{localStorage.setItem(kunciRiw(),JSON.stringify(hist.slice(0,5)))}catch(e){}}
 function riwayat(){$('riw').hidden=!hist.length;$('rl').innerHTML=hist.slice(0,5).map(function(h){return '<li><span>'+(h.f?'🎁 Kartu penuh!':'✔ Stempel +'+h.n)+'</span><span>'+h.w+'</span></li>'}).join('')}
 function gambar(d,baru){var g=$('grid');g.textContent='';g.style.gridTemplateColumns='repeat('+kolom(T)+',1fr)';for(var i=1;i<=T;i++){var s=document.createElement('div');s.className='slot'+(i<=d.stempel?' isi':'')+(baru&&i==d.stempel?' baru':'')+(i==T&&i>d.stempel?' gift':'');if(i<=d.stempel)s.style.rotate=((i*37%11)-5)+'deg';if(i<=d.stempel)s.innerHTML='<img src="'+DLOGO+'" alt="" style="width:78%;height:78%;object-fit:contain">';else s.textContent=i==T?'🎁':i;g.appendChild(s)}
  hitung($('ket'),d.stempel,T);setTimeout(function(){$('fill').style.width=d.stempel/T*100+'%';$('run').style.left=Math.min(94,Math.max(6,d.stempel/T*100))+'%'},60);var sisa=T-d.stempel;$('sisa').textContent=sisa+' lagi dapat hadiah';
@@ -361,7 +365,7 @@ function lupa(){try{localStorage.removeItem(KN);localStorage.removeItem(KM)}catc
 function masukKartu(auto){sibuk=true;
  panggil({aksi:'kartu_saya',nomor:nomor}).then(function(r){sibuk=false;
   if(!r.ok){if(auto)lupa();else{bergetar($('wa'));toast(r.pesan||'Gagal memuat kartu');pesan(r.pesan||'Gagal memuat kartu.','err')}$('kartu').hidden=true;$('masuk').hidden=false;return}
-  simpan(nomor,nm);last={stempel:r.stempel,bonus:r.bonus,tot:r.total||0};gambar(last,false);$('masuk').hidden=true;$('kartu').hidden=false;pesan('');
+  simpan(nomor,nm);muatHist();last={stempel:r.stempel,bonus:r.bonus,tot:r.total||0};gambar(last,false);$('masuk').hidden=true;$('kartu').hidden=false;pesan('');
   if(!INFO.buka)pesan('Kartu ini sedang tidak aktif. Hubungi pemilik usaha.','err')})}
 $('fMasuk').onsubmit=function(e){e.preventDefault();buka();if(sibuk)return;nomor=$('wa').value.replace(/\D/g,'');nm=$('nmDepan').value.trim();if(nomor.length<9){bergetar($('wa'));toast('Nomor HP belum lengkap');pesan('Nomor WhatsApp tidak valid.','err');return}masukKartu(false)};
 $('fAmbil').onsubmit=function(e){e.preventDefault();if(sibuk)return;buka();
@@ -370,9 +374,9 @@ $('fAmbil').onsubmit=function(e){e.preventDefault();if(sibuk)return;buka();
  panggil({aksi:'ambil_stempel',nomor:nomor,pin:pv,nama:nm}).then(function(r){
   if(!r.ok){sibuk=false;bergetar($('pins'));pesan(r.pesan||'Gagal mengambil stempel.','err');try{navigator.vibrate&&navigator.vibrate(200)}catch(x){}clrPin(1);return}
   clrPin();var add=r.ditambah||1,penuh=!!r.dapat_bonus;
-  var sel=function(){sibuk=false;hist.unshift({n:add,f:penuh,w:new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})});last={stempel:r.stempel,bonus:r.bonus,tot:r.total||0};gambar(last,!penuh);if(!penuh)bunyi('tancap');pesan(penuh?'Selamat! Kartumu penuh 🎉':'Stempel berhasil ditambahkan ✓','ok');setTimeout(tawarPasang,2200)};
+  var sel=function(){sibuk=false;hist.unshift({n:add,f:penuh,w:waktuRiw()});hist=hist.slice(0,5);simpanHist();last={stempel:r.stempel,bonus:r.bonus,tot:r.total||0};gambar(last,!penuh);if(!penuh)bunyi('tancap');pesan(penuh?'Selamat! Kartumu penuh 🎉':'Stempel berhasil ditambahkan ✓','ok');setTimeout(tawarPasang,2200)};
   if(penuh){gambar({stempel:T,bonus:0},false);pesta({meriah:1,judul:'Kartu penuh!',sub:'Hadiah '+MITRA.hadiah+' menantimu di kasir!'},sel)}else pesta({judul:'Yeay! +'+add+' stempel',sub:r.bonus_baru_dapat?'Termasuk bonus pelanggan baru!':'Stempelmu masuk ke kartu!'},sel)})};
-$('bGanti').onclick=function(){lupa();$('kartu').hidden=true;$('masuk').hidden=false;$('wa').value='';pesan('')};
+$('bGanti').onclick=function(){lupa();hist=[];riwayat();$('kartu').hidden=true;$('masuk').hidden=false;$('wa').value='';pesan('')};
 var CONTOH=/[?&]contoh=1(&|$)/.test(location.search);
 function terapContoh(c){
  c=c||{};MITRA.nama=String(c.nama||MITRA.nama||'Nama Usaha').slice(0,28);MITRA.hadiah=String(c.hadiah||MITRA.hadiah||'Hadiah').slice(0,60);
